@@ -2,8 +2,9 @@
 """Read-only status of MikroTik, UniFi and Proxmox, for keeping inventory.yaml up to date.
 
 Reads credentials from the environment (the Makefile loads ~/.config/homelab/credentials.env,
-see credentials.env.example). Only GET requests / read-only commands are sent. Output goes to
-the terminal only: it is not sanitized for the public repo, don't paste it into git as-is.
+see credentials.env.example). Only GET requests / read-only commands are sent, plus one POST to
+log in to UniFi. Output goes to the terminal only: it is not sanitized for the public repo, don't
+paste it into git as-is.
 
 Usage:
     homelab_status.py check      test all three connections
@@ -12,6 +13,7 @@ Usage:
     homelab_status.py pve        Proxmox version, guests, storage, disks, backup jobs
 """
 
+import functools
 import json
 import os
 import re
@@ -39,20 +41,26 @@ def truthy(value: str) -> bool:
     return value.strip().lower() in ("1", "true", "yes")
 
 
-def http_get(url: str, headers: dict, verify_tls: bool) -> dict | list:
-    """GET only - this script must never change anything."""
+def http(req: urllib.request.Request, verify_tls: bool):
+    """Send a request, return (response headers, body bytes)."""
     ctx = ssl.create_default_context()
     if not verify_tls:
         ctx.check_hostname = False
         ctx.verify_mode = ssl.CERT_NONE
-    req = urllib.request.Request(url, headers={"Accept": "application/json", **headers}, method="GET")
+    what = f"{req.get_method()} {req.full_url}"
     try:
         with urllib.request.urlopen(req, context=ctx, timeout=10) as resp:
-            return json.load(resp)
+            return resp.headers, resp.read()
     except urllib.error.HTTPError as e:
-        raise AccessError(f"GET {url} -> HTTP {e.code}") from None
+        raise AccessError(f"{what} -> HTTP {e.code}") from None
     except (urllib.error.URLError, TimeoutError) as e:
-        raise AccessError(f"GET {url} -> {getattr(e, 'reason', e)}") from None
+        raise AccessError(f"{what} -> {getattr(e, 'reason', e)}") from None
+
+
+def http_get(url: str, headers: dict, verify_tls: bool) -> dict | list:
+    """GET only - this script must never change anything."""
+    req = urllib.request.Request(url, headers={"Accept": "application/json", **headers}, method="GET")
+    return json.loads(http(req, verify_tls)[1])
 
 
 def table(headers: list[str], rows: list[list]) -> None:
@@ -103,29 +111,54 @@ def mikrotik_status() -> None:
     table(["Address", "Lease", "Server", "Comment"], rows)
 
 
-# ---- UniFi (API key, GET only) ----------------------------------------------
+# ---- UniFi (View Only local admin: one login POST, then GET only) -------------
+# An API key gets the rights of the admin who creates it, and a View Only admin can't create one.
+# So the script logs in as the View Only admin: that session can't change anything.
+
+def unifi_url(path: str) -> str:
+    return env("UNIFI_URL").rstrip("/") + path
+
+
+def unifi_verify_tls() -> bool:
+    return truthy(env("UNIFI_VERIFY_TLS", "false"))
+
+
+@functools.cache
+def unifi_session() -> str:
+    """Log in once, return the session cookie (TOKEN=...)."""
+    body = json.dumps({"username": env("UNIFI_USERNAME"), "password": env("UNIFI_PASSWORD")}).encode()
+    req = urllib.request.Request(unifi_url("/api/auth/login"), data=body, method="POST",
+                                 headers={"Content-Type": "application/json", "Accept": "application/json"})
+    headers, _ = http(req, unifi_verify_tls())
+    for cookie in headers.get_all("Set-Cookie") or []:
+        if cookie.startswith("TOKEN="):
+            return cookie.split(";", 1)[0]
+    raise AccessError("UniFi login succeeded but returned no TOKEN cookie")
+
 
 def unifi_get(path: str):
-    return http_get(env("UNIFI_URL").rstrip("/") + path, {"X-API-KEY": env("UNIFI_API_KEY")},
-                    truthy(env("UNIFI_VERIFY_TLS", "false")))
+    return http_get(unifi_url(path), {"Cookie": unifi_session()}, unifi_verify_tls())
+
+
+# The classic API only has model codes. The Integration API has friendly names but accepts only
+# API keys, not a login session. Add new models here; unknown codes are printed as they are.
+UNIFI_MODELS = {
+    "USL24PB": "USW-24-PoE",
+    "UAP6MP": "U6 Pro",
+}
 
 
 def unifi_status() -> None:
     site = env("UNIFI_SITE", "default")
     classic = unifi_get(f"/proxy/network/api/s/{site}/stat/device")["data"]
     portconf = {p["_id"]: p.get("name") for p in unifi_get(f"/proxy/network/api/s/{site}/rest/portconf")["data"]}
-    # Integration API has friendly model names; match by name.
-    sites = unifi_get("/proxy/network/integration/v1/sites")["data"]
-    site_id = next((s["id"] for s in sites if s.get("internalReference") == site), sites[0]["id"])
-    friendly = {d["name"]: d for d in
-                unifi_get(f"/proxy/network/integration/v1/sites/{site_id}/devices?limit=200")["data"]}
 
     rows = []
     for d in sorted(classic, key=lambda d: d.get("name", "")):
-        f = friendly.get(d.get("name"), {})
         up = d.get("uplink", {})
         uplink = up.get("uplink_remote_port")
-        rows.append([d.get("name"), f.get("model") or d.get("model"), d.get("version"), d.get("ip"),
+        model = d.get("model")
+        rows.append([d.get("name"), UNIFI_MODELS.get(model, model), d.get("version"), d.get("ip"),
                      f"port {uplink}" if uplink else f"{up.get('type', '')} (to router)", d.get("state") == 1 and "online" or "OFFLINE"])
     table(["Name", "Model", "Firmware", "IP", "Uplink", "State"], rows)
 
@@ -191,7 +224,7 @@ def pve_status() -> None:
 def check() -> int:
     tests = {
         "MikroTik": lambda: re.search(r"version: (.*)", mikrotik("/system resource print")).group(1).strip(),
-        "UniFi": lambda: f"{len(unifi_get('/proxy/network/integration/v1/sites')['data'])} site(s)",
+        "UniFi": lambda: f"{len(unifi_get('/proxy/network/api/self/sites')['data'])} site(s)",
         "Proxmox": lambda: "PVE " + pve_get("/version")["version"],
     }
     failed = 0

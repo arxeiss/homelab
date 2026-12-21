@@ -5,7 +5,7 @@
 | Controller | UniFi OS Server, UniFi Network 10.6.109, LXC 100 on Proxmox |
 | URL | https://192.168.88.11:11443 |
 | Site | Default |
-| Read-only access | View Only admin `claude-ro` + API key, see [ACCESS.md](../../ACCESS.md#unifi); `make unifi-status` |
+| Read-only access | local View Only admin `claude-ro` (password login), see [ACCESS.md](../../ACCESS.md#unifi); `make unifi-status` |
 
 UniFi devices get their configuration **from the controller**. Replacing a dead UniFi device =
 adopt the new one, the controller pushes the config. So the thing to protect is the controller.
