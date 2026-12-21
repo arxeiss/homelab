@@ -3,8 +3,9 @@
 | | |
 |---|---|
 | Install | Home Assistant OS, VM 102 on Proxmox (2 vCPU, 4 GB RAM, 50 GB) |
-| Status | **Planned.** VM created, not deployed yet. See [Next steps](../TODO.md#home-assistant) |
-| URL | http://TODO:8123 |
+| Status | **Running.** Next steps: [TODO](../TODO.md#home-assistant) |
+| URL | http://192.168.88.12 (IP is a DHCP reservation on the router) |
+| Port | 80, the default for new Home Assistant OS installs since 2026.8 (older installs keep 8123). Change in Settings -> System -> Network |
 | Version | TODO |
 
 ## What is in git

@@ -13,7 +13,7 @@
 | Disk | Model | Size | SMART | Remaining life* | Used for |
 |------|-------|------|-------|-----------------|----------|
 | SSD 1 `/dev/sda` | SanDisk SD6SB1M128G | 128 GB | PASSED | 100 % | boot, VG `pve` |
-| SSD 2 `/dev/sdb` | Transcend TS128GMSM360 | 128 GB | PASSED | 85 % | VG `disk2` |
+| SSD 2 `/dev/sdb` | Transcend TS128GMSM360 | 128 GB | PASSED | 83 % | VG `disk2` |
 
 \* Proxmox "wearout" value. Vendors report it differently; confirm with `smartctl -A`.
 
@@ -45,7 +45,7 @@ IPs: [inventory.md](../../network/inventory.md#proxmox-guests).
 |------|------|------|------|-----|------|---------|---------|
 | 100 | unifi-os-server | LXC (Debian) | 2 | 4 GB | 20 GB | `disk2` | yes |
 | 101 | gitlab-runner | LXC (Debian, privileged, Docker) | 2 | 2 GB | 40 GB | `disk2` | yes |
-| 102 | homeassistant | VM (HAOS, q35, OVMF) | 2 | 4 GB | 50 GB | `local-lvm` | yes (stopped, not deployed yet) |
+| 102 | homeassistant | VM (HAOS, q35, OVMF) | 2 | 4 GB | 50 GB | `local-lvm` | yes |
 
 All three were created with [community-scripts](https://community-scripts.org) helper scripts.
 
@@ -55,7 +55,7 @@ Notes:
   no dropped capabilities, `/dev/net/tun`, serial devices). Default for this script.
 - **gitlab-runner:** re-register if lost: `gitlab-runner register` with a token from GitLab.
   `config.toml` is **not** in git.
-- **homeassistant:** QEMU guest agent enabled. Created but not in use yet (planned).
+- **homeassistant:** QEMU guest agent enabled.
 
 ## Backup jobs
 

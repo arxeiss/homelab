@@ -5,7 +5,7 @@
 # serial numbers, real SSIDs, Proxmox node name. Internal RFC1918 addresses are fine.
 # Real SSIDs and node name: password manager.
 #
-# Collected from the live systems on 2026-11-04. TODO marks what is still unknown.
+# Collected from the live systems on 2026-11-04, refreshed 2026-12-21. TODO marks what is still unknown.
 
 site:
   name: homelab
@@ -28,7 +28,8 @@ vlans:
     purpose: IoT devices; internet only, no access to default VLAN
 
 # type: internet | router | switch | ap | server | guest | client
-# ip_mode: static (configured on the device) | dhcp (dynamic lease, may change!)
+# ip_mode: static (configured on the device) | reserved (DHCP reservation on the router, re-create
+#          it when replacing the router) | dhcp (dynamic lease, may change!)
 # docs: page describing the device (path from repo root, linked from network/inventory.md)
 devices:
   - name: internet
@@ -48,9 +49,9 @@ devices:
     type: switch
     vendor: Ubiquiti UniFi
     model: USW-24-PoE
-    os: 7.5.15
-    ip: 192.168.88.248
-    ip_mode: dhcp
+    os: 7.6.11
+    ip: 192.168.88.20
+    ip_mode: reserved
     location: basement ("Sklep switch")
     docs: network/unifi/README.md
 
@@ -58,9 +59,9 @@ devices:
     type: ap
     vendor: Ubiquiti UniFi
     model: U6 Pro
-    os: 6.8.2
-    ip: 192.168.88.243
-    ip_mode: dhcp
+    os: 8.8.16
+    ip: 192.168.88.21
+    ip_mode: reserved
     location: 1st floor ("1 NP")
     docs: network/unifi/README.md
 
@@ -68,9 +69,9 @@ devices:
     type: ap
     vendor: Ubiquiti UniFi
     model: U6 Pro
-    os: 6.8.2
-    ip: 192.168.88.244
-    ip_mode: dhcp
+    os: 8.8.16
+    ip: 192.168.88.22
+    ip_mode: reserved
     location: 2nd floor ("2 NP")
     docs: network/unifi/README.md
 
@@ -88,9 +89,9 @@ devices:
     host: pve
     kind: LXC
     vmid: 100
-    vendor: UniFi OS Server (Network 10.6.109)
+    vendor: UniFi OS Server (Network 11.1.61)
     ip: 192.168.88.11
-    ip_mode: static
+    ip_mode: reserved
     vlans: [1]
     docs: network/unifi/README.md
 
@@ -100,8 +101,8 @@ devices:
     kind: LXC
     vmid: 101
     vendor: GitLab Runner (Docker)
-    ip: 192.168.88.103
-    ip_mode: dhcp
+    ip: 192.168.88.13
+    ip_mode: reserved
     vlans: [1]
     docs: servers/proxmox/README.md
 
@@ -111,7 +112,8 @@ devices:
     kind: VM
     vmid: 102
     vendor: Home Assistant OS
-    ip: TODO (not deployed yet)
+    ip: 192.168.88.12
+    ip_mode: reserved
     vlans: [1]
     docs: home-assistant/README.md
 
@@ -129,8 +131,8 @@ devices:
   - name: alarm
     type: client
     label: Jablotron alarm
-    ip: 192.168.88.239
-    ip_mode: dhcp
+    ip: 192.168.88.23
+    ip_mode: reserved
 
 # Physical links. vlans: list of carried VLANs (more than one = trunk).
 links:

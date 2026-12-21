@@ -7,7 +7,7 @@ secrets, so they live on backup storage, never in git.
 |------|-----|-------|----------------------|---------|
 | LXC 100 unifi-os-server, LXC 101 gitlab-runner | vzdump, snapshot, zstd | `local` (SSD 1) | daily 03:00, keep last 2 | **none** |
 | VM 102 homeassistant | vzdump, snapshot, zstd | `backup-disk2` (SSD 2) | daily 03:00, keep last 2 | **none** |
-| Home Assistant (app level) | HA built-in backups | TODO (HA not deployed yet) | TODO | TODO |
+| Home Assistant (app level) | HA built-in backups | TODO (not configured yet) | TODO | TODO |
 | UniFi controller | `.unf` autobackup | inside LXC 100 | monthly (1st, 00:30) | via LXC backup only |
 | MikroTik | `export.rsc` (git) + `.backup` (binary) | git / TODO | on change | git |
 | Proxmox host config | `/etc/pve`, `/etc/network/interfaces` | TODO | TODO | TODO |

@@ -1,41 +1,14 @@
 # Next steps
 
-Checklist from documenting the setup on 2026-11-04. Tick items off here (and update the
-related docs page) as you go.
+Open tasks only. When something is done, update the related docs page and **delete the item**:
+git history keeps the record.
 
 > [!TIP]
 > **Changing the MikroTik safely:** before any change in the terminal, press **Ctrl+X** to enter
 > *Safe Mode*. If you lock yourself out, the router reverts the changes when the session drops.
 > Press Ctrl+X again to keep them.
 
-## Network
-
-### Reserve IP addresses for infrastructure
-
-These devices get a **dynamic** DHCP lease today and can change IP:
-
-| Device | Current IP |
-|--------|------------|
-| UniFi switch | 192.168.88.248 |
-| AP "1 NP" | 192.168.88.243 |
-| AP "2 NP" | 192.168.88.244 |
-| gitlab-runner (LXC 101) | 192.168.88.103 |
-| Jablotron alarm | 192.168.88.239 |
-
-- [ ] Make their current leases static on the router (keeps the same IPs):
-      ```
-      /ip dhcp-server lease make-static [find address=192.168.88.248]
-      /ip dhcp-server lease make-static [find address=192.168.88.243]
-      /ip dhcp-server lease make-static [find address=192.168.88.244]
-      /ip dhcp-server lease make-static [find address=192.168.88.103]
-      /ip dhcp-server lease make-static [find address=192.168.88.239]
-      ```
-      Give each one a comment, e.g. `/ip dhcp-server lease set [find address=192.168.88.248] comment="UniFi switch"`.
-- [ ] Do the same for Home Assistant once it runs (see [below](#home-assistant)).
-- [ ] Check with `make mikrotik-status` (all infrastructure leases show `static`), update
-      `ip_mode: dhcp` -> `static` in `inventory.yaml`, run `make generate`.
-
-### Hardening
+## Network hardening
 
 - [ ] **Remove the unused OpenVPN server.** It is disabled but configured with weak settings
       (MD5/SHA1, Blowfish):
@@ -91,8 +64,6 @@ No second machine for offsite copies, so options that need no new hardware:
 
 ## Home Assistant
 
-- [ ] Start VM 102, finish the onboarding.
-- [ ] Give it a fixed IP (static DHCP lease), update `inventory.yaml` and [Home Assistant](home-assistant/README.md).
 - [ ] Configure HA backups (Settings -> System -> Backups), ideally with the cloud target used above.
 - [ ] Check that IoT devices are discovered (router repeats mDNS between VLANs).
 - [ ] Pick how HA config gets into this repo (see [Home Assistant](home-assistant/README.md#syncing-config-with-this-repo)).

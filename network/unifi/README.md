@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Controller | UniFi OS Server, UniFi Network 10.6.109, LXC 100 on Proxmox |
+| Controller | UniFi OS Server, UniFi Network 11.1.61, LXC 100 on Proxmox |
 | URL | https://192.168.88.11:11443 |
 | Site | Default |
 | Read-only access | local View Only admin `claude-ro` (password login), see [ACCESS.md](../../ACCESS.md#unifi); `make unifi-status` |

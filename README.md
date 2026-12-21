@@ -57,7 +57,7 @@ Then commit. The pre-commit hook blocks secrets; CI checks that `inventory.md` m
 
 ```
 inventory.yaml            devices, IPs, VLANs, links, WiFi -> inventory.md + diagram
-TODO.md                   next steps checklist
+TODO.md                   open tasks (done ones are deleted, git keeps history)
 ACCESS.md                 read-only accounts + credentials.env.example
 network/
   README.md               design, firewall intent

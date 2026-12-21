@@ -39,6 +39,13 @@
 /ip address add address=192.168.88.1/24 comment=defconf interface=bridge network=192.168.88.0
 /ip address add address=192.168.20.1/24 interface=vlan20_iot network=192.168.20.0
 /ip dhcp-client add comment=defconf default-route-tables=main interface=ether1 use-peer-dns=no
+/ip dhcp-server lease add address=192.168.88.20 client-id=<masked> comment="UniFi switch (Sklep)" mac-address=XX:XX:XX:XX:XX:XX server=defconf
+/ip dhcp-server lease add address=192.168.88.23 comment="Jablotron alarm" mac-address=XX:XX:XX:XX:XX:XX server=defconf
+/ip dhcp-server lease add address=192.168.88.21 client-id=<masked> comment="AP 1NP" mac-address=XX:XX:XX:XX:XX:XX server=defconf
+/ip dhcp-server lease add address=192.168.88.22 client-id=<masked> comment="AP 2NP" mac-address=XX:XX:XX:XX:XX:XX server=defconf
+/ip dhcp-server lease add address=192.168.88.13 comment="gitlab-runner (LXC 101)" mac-address=XX:XX:XX:XX:XX:XX server=defconf
+/ip dhcp-server lease add address=192.168.88.12 client-id=<masked> comment="Home Assistant (VM 102)" mac-address=XX:XX:XX:XX:XX:XX server=defconf
+/ip dhcp-server lease add address=192.168.88.11 comment="UniFi OS Server (LXC 100)" mac-address=XX:XX:XX:XX:XX:XX server=defconf
 /ip dhcp-server network add address=192.168.20.0/24 comment=IoT dns-server=192.168.20.1 gateway=192.168.20.1
 /ip dhcp-server network add address=192.168.88.0/24 comment=defconf gateway=192.168.88.1
 /ip dns set allow-remote-requests=yes mdns-repeat-ifaces=bridge,vlan20_iot servers=1.1.1.1,8.8.8.8

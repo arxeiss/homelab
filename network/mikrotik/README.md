@@ -45,4 +45,4 @@ What is configured, in the order you'd rebuild it on new hardware. Details: [Net
 - [x] NTP client (time1.google.com), time zone Europe/Prague
 - [x] Netwatch: logs "Internet up/down" by pinging 8.8.8.8
 - [x] WiFi `wlan1` (IoT, active) / `wlan2` (disabled), WPA2-PSK, WPS off
-- [ ] Static DHCP leases for infrastructure (none today, see [Next steps](../../TODO.md#reserve-ip-addresses-for-infrastructure))
+- [x] Static DHCP leases (reservations) for all infrastructure, outside the pool: `reserved` rows in [Inventory](../inventory.md)

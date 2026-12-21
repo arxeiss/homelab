@@ -17,21 +17,21 @@
 |---|---|---|---|---|---|---|---|
 | internet | internet | ISP (DHCP on WAN) |  |  |  |  |  |
 | [router](mikrotik/README.md) | router | MikroTik | hAP ac (RB962UiGS-5HacT2HnT) | RouterOS 7.21.4 (long-term) | 192.168.88.1 | static |  |
-| [switch](unifi/README.md) | switch | Ubiquiti UniFi | USW-24-PoE | 7.5.15 | 192.168.88.248 | dhcp | basement ("Sklep switch") |
-| [ap-1](unifi/README.md) | ap | Ubiquiti UniFi | U6 Pro | 6.8.2 | 192.168.88.243 | dhcp | 1st floor ("1 NP") |
-| [ap-2](unifi/README.md) | ap | Ubiquiti UniFi | U6 Pro | 6.8.2 | 192.168.88.244 | dhcp | 2nd floor ("2 NP") |
+| [switch](unifi/README.md) | switch | Ubiquiti UniFi | USW-24-PoE | 7.6.11 | 192.168.88.20 | reserved | basement ("Sklep switch") |
+| [ap-1](unifi/README.md) | ap | Ubiquiti UniFi | U6 Pro | 8.8.16 | 192.168.88.21 | reserved | 1st floor ("1 NP") |
+| [ap-2](unifi/README.md) | ap | Ubiquiti UniFi | U6 Pro | 8.8.16 | 192.168.88.22 | reserved | 2nd floor ("2 NP") |
 | [pve](../servers/proxmox/README.md) | server | Proxmox VE 9.2.6 | i5-4210U, 12 GB RAM, 2x 128 GB SSD |  | 192.168.88.10 | static |  |
 | nvr | client | Hikvision NVR |  |  | 192.168.88.4 | static |  |
 | cameras | client | 4x IP camera (PoE) |  |  | 192.168.88.5-8 | static |  |
-| alarm | client | Jablotron alarm |  |  | 192.168.88.239 | dhcp |  |
+| alarm | client | Jablotron alarm |  |  | 192.168.88.23 | reserved |  |
 
 ## Proxmox guests
 
 | VMID | Name | Kind | Host | Runs | IP | IP mode | VLANs |
 |---|---|---|---|---|---|---|---|
-| 100 | [unifi-os-server](unifi/README.md) | LXC | pve | UniFi OS Server (Network 10.6.109) | 192.168.88.11 | static | 1 |
-| 101 | [gitlab-runner](../servers/proxmox/README.md) | LXC | pve | GitLab Runner (Docker) | 192.168.88.103 | dhcp | 1 |
-| 102 | [homeassistant](../home-assistant/README.md) | VM | pve | Home Assistant OS | TODO (not deployed yet) |  | 1 |
+| 100 | [unifi-os-server](unifi/README.md) | LXC | pve | UniFi OS Server (Network 11.1.61) | 192.168.88.11 | reserved | 1 |
+| 101 | [gitlab-runner](../servers/proxmox/README.md) | LXC | pve | GitLab Runner (Docker) | 192.168.88.13 | reserved | 1 |
+| 102 | [homeassistant](../home-assistant/README.md) | VM | pve | Home Assistant OS | 192.168.88.12 | reserved | 1 |
 
 ## Physical links
 

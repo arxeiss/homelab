@@ -120,6 +120,7 @@ mikrotik-export: ## Pull text config from router (secrets hidden, MACs + SSIDs m
 	  | grep -vE '^# (serial number|software id) =' \
 	  | sed -E '1s/^# .* (by RouterOS .*)$$/# \1/' \
 	  | sed -E 's/([0-9A-Fa-f]{2}:){5}[0-9A-Fa-f]{2}/XX:XX:XX:XX:XX:XX/g' \
+	  | sed -E 's/client-id=[^ ]+/client-id=<masked>/g' \
 	  | sed -E 's/ssid=("[^"]*"|[^ ]+)/ssid="<redacted>"/g' \
 	  > network/mikrotik/export.rsc
 	@echo "Review before committing:  git diff network/mikrotik/export.rsc"
