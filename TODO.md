@@ -67,7 +67,20 @@ No second machine for offsite copies, so options that need no new hardware:
 - [ ] Configure HA backups (Settings -> System -> Backups), ideally with the cloud target used above.
 - [ ] Check that IoT devices are discovered (router repeats mDNS between VLANs).
 - [ ] Pick how HA config gets into this repo (see [Home Assistant](home-assistant/README.md#syncing-config-with-this-repo)).
-- [ ] Build the first ESPHome device from `esphome/devices/_template/`.
+
+## Heating pump
+
+The first ESPHome device: [heating-pump](esphome/devices/heating-pump/).
+
+- [ ] Write `heating-pump.yaml`: `base.yaml`, two `dht` sensors (GPIO5, GPIO14), `esp8266_pwm` on
+      GPIO16 at 1 kHz. Set the PWM state explicitly at boot (`restore_value` or `on_boot`).
+      Optional: the GPIO4 button as "force pump to max".
+- [ ] Find the wire colours of the ALPHA1 PWM cable (PWM in / signal GND) in its manual. Add them
+      to the heating-pump README.
+- [ ] Test on the breadboard with that firmware: MOSFET output, level shifter HV levels, both
+      DHT22s (the pump one over the 5 m UTP).
+- [ ] Test the fail-safe: with profile A set, unplug the PWM cable. The pump must run at maximum
+      speed.
 
 ## Optional ideas
 

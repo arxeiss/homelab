@@ -39,9 +39,10 @@ def text(x, y, s, size=13, anchor="middle", weight="normal", color="#212529", it
 
 def wire(pts, color, width=2.5, dash=False):
     d = " ".join(f"{x},{y}" for x, y in pts)
-    da = ' stroke-dasharray="10 5"' if dash else ""
+    # round caps would grow each dash by width/2 at both ends and close the gaps
+    da = ' stroke-dasharray="10 8" stroke-linecap="butt"' if dash else ' stroke-linecap="round"'
     out.append(f'<polyline points="{d}" fill="none" stroke="{color}" stroke-width="{width}" '
-               f'stroke-linejoin="round" stroke-linecap="round"{da}/>')
+               f'stroke-linejoin="round"{da}/>')
 
 
 def dot(x, y, color):
@@ -55,11 +56,11 @@ def gnd(x, y):
         wire([(x - w, y + 14 + i * 5), (x + w, y + 14 + i * 5)], CGND, 2)
 
 
-def cap(x, y_top, y_bot, label):
+def cap(x, y_top, y_bot, label, rail):
     """Polarised capacitor between a rail at y_top and ground at y_bot (vertical)."""
     mid = (y_top + y_bot) / 2
-    wire([(x, y_top), (x, mid - 5)], C33)
-    wire([(x - 14, mid - 5), (x + 14, mid - 5)], C33, 3)
+    wire([(x, y_top), (x, mid - 5)], rail)
+    wire([(x - 14, mid - 5), (x + 14, mid - 5)], rail, 3)
     out.append(f'<path d="M {x - 14} {mid + 9} Q {x} {mid + 1} {x + 14} {mid + 9}" fill="none" '
                f'stroke="{CGND}" stroke-width="3"/>')
     text(x - 20, mid - 10, "+", 13, "middle", "bold")
@@ -116,7 +117,6 @@ group(2000 + DX, 150, 700, 650, "At the pump (~5 m away)")
 
 # rail labels
 text(30, Y5 + 5, "+5 V", 14, "start", "bold", C5)
-text(30, Y33 + 5, "+3.3 V", 14, "start", "bold", C33)
 text(30, Y12 + 5, "+12 V", 14, "start", "bold", C12)
 
 # 12 V input
@@ -134,34 +134,36 @@ b_out = buck.pin("OUT+", "top", 375, "OUT+", C5)
 gnd(*b_ing)
 gnd(*b_outg)
 
-# AMS1117
-ldo = Box(460, TOP, 150, 110, "AMS1117", "5 -> 3.3 V, 800 mA", "#F1EBF9", "#8E6CC0")
-l_in = ldo.pin("VIN", "top", 485, "VIN", C5)
-l_out = ldo.pin("VOUT", "top", 585, "VOUT", C33)
-l_g = ldo.pin("GND", "bottom", 535, "GND", CGND)
+# 470 uF bulk cap on the board's 5 V input
+cap(450, Y5, 300, "C1\n470 µF\n10 V", C5)
+
+# ESP8266 (Witty Cloud board): VCC is the 5 V input of the board's own 3.3 V regulator
+# (measured: 5 V on VCC when powered from USB). 3.3 V on VCC is too little to boot.
+esp = Box(540, TOP, 220, 330, "ESP8266", "ESP-12F board\n(dratek 1351)", "#E6F6F4", "#2A9D8F")
+e_vcc = esp.pin("VCC", "top", 590, "VCC (5 V in)", C5)
+e_g = esp.pin("GND", "bottom", 590, "GND", CGND)
+e_5 = esp.pin("GPIO5", "right", 370, "GPIO5", CDATA)
+e_14 = esp.pin("GPIO14", "right", 420, "GPIO14", CDATA)
+e_16 = esp.pin("GPIO16", "right", 500, "GPIO16", CPWM)
+gnd(*e_g)
+text(650, TOP + 400, "VCC takes 5 V: the board has its\nown 3.3 V regulator for the ESP", 11, color="#868E96",
+     italic=True)
+
+# AMS1117: only the level shifter's 3.3 V reference (the ESP board makes its own 3.3 V)
+ldo = Box(820, TOP, 150, 110, "AMS1117", "5 -> 3.3 V\nshifter LV only", "#F1EBF9", "#8E6CC0")
+l_in = ldo.pin("VIN", "top", 845, "VIN", C5)
+l_out = ldo.pin("VOUT", "top", 945, "VOUT", C33)
+l_g = ldo.pin("GND", "bottom", 895, "GND", CGND)
 gnd(*l_g)
 
-# 470 uF bulk cap
-cap(670, Y33, 300, "C1\n470 µF\n10 V")
-
-# ESP8266
-esp = Box(760, TOP, 220, 230, "ESP8266", "ESP-12F board\n(dratek 1351)", "#E6F6F4", "#2A9D8F")
-e_vcc = esp.pin("VCC", "top", 800, "VCC (3V3)", C33)
-e_g = esp.pin("GND", "bottom", 800, "GND", CGND)
-e_14 = esp.pin("GPIO14", "right", 260, "GPIO14", CDATA)
-e_12 = esp.pin("GPIO12", "right", 310, "GPIO12", CDATA)
-e_5 = esp.pin("GPIO5", "right", 390, "GPIO5", CPWM)
-gnd(*e_g)
-text(870, TOP + 250, "GPIOs proposed - check\nonboard LED / buttons", 11, color="#868E96", italic=True)
-
 # Level shifter
-llc = Box(1080, TOP, 230, 180, "Level shifter", "BSS138, ch 3+4 unused\n(dratek 1481)", "#F1EBF9", "#8E6CC0")
+llc = Box(1080, TOP, 230, 240, "Level shifter", "BSS138, ch 3+4 unused\n(dratek 1481)", "#F1EBF9", "#8E6CC0")
 s_lv = llc.pin("LV", "top", 1110, "LV", C33)
 s_hv = llc.pin("HV", "top", 1280, "HV", C5)
-s_lv1 = llc.pin("LV1", "left", 260, "LV1", CDATA)
-s_lv2 = llc.pin("LV2", "left", 310, "LV2", CDATA)
-s_hv1 = llc.pin("HV1", "right", 260, "HV1", CDATA)
-s_hv2 = llc.pin("HV2", "right", 310, "HV2", CDATA)
+s_lv1 = llc.pin("LV1", "left", 370, "LV1", CDATA)
+s_lv2 = llc.pin("LV2", "left", 420, "LV2", CDATA)
+s_hv1 = llc.pin("HV1", "right", 370, "HV1", CDATA)
+s_hv2 = llc.pin("HV2", "right", 420, "HV2", CDATA)
 s_g = llc.pin("GND", "bottom", 1195, "GND", CGND)
 gnd(*s_g)
 
@@ -175,17 +177,20 @@ gnd(*d1_g)
 # MOSFET module
 fet = Box(1480, 410, 230, 180, "MOSFET module", "FR120N\n(dratek 123950)", "#F1EBF9", "#8E6CC0",
           title_top=True)
-f_sig = fet.pin("SIG", "left", 515, "SIG / PWM", CPWM)
-f_cg = fet.pin("CG", "bottom", 1520, "GND", CGND)
-f_vin = fet.pin("VIN", "bottom", 1590, "VIN+", C12)
-f_pg = fet.pin("PG", "bottom", 1660, "VIN-", CGND)
-f_op = fet.pin("OUT+", "right", 490, "OUT+ (=VIN+)", CPWM)
-f_om = fet.pin("OUT-", "right", 540, "OUT- (switched)", CPWM)
+# 5 terminals: header PWM / GND (control side), screw terminals GND / LOAD / + (power side).
+# The load (pump PWM input) goes between + and LOAD; + is also the 12 V supply input.
+f_sig = fet.pin("PWM", "left", 500, "PWM", CPWM)
+f_cg = fet.pin("CG", "left", 550, "GND", CGND)
+f_pg = fet.pin("PG", "right", 440, "GND", CGND)
+f_load = fet.pin("LOAD", "right", 490, "LOAD (switched)", CPWM)
+f_plus = fet.pin("+", "right", 540, "+ (12 V in)", C12)
 gnd(*f_cg)
 gnd(*f_pg)
 
+FX = 1745  # x of the 12 V riser into the FR120N + terminal
+
 # UTP terminals (same order at both ends, T568B pin numbers)
-XPINS = [(4, "+5V", 230, C5), (3, "DATA", 340, CDATA), (1, "PWM+", 490, CPWM), (2, "PWM-", 540, CPWM),
+XPINS = [(4, "+5V", 230, C5), (3, "DATA", 340, CDATA), (2, "PWM-", 490, CPWM), (1, "PWM+", 540, CPWM),
          (5, "GND", 600, CGND), (6, "GND", 640, CGND), (7, "spare", 680, CGND), (8, "spare", 720, CGND)]
 x1 = Box(1810, 190, 70, 570, "", "", "#FFFFFF")
 x2 = Box(2030 + DX, 190, 70, 570, "", "", "#FFFFFF")
@@ -208,38 +213,43 @@ text(1955 + DX / 2, 790, "T568B colours\n(dashed = white/colour)", 11, color="#4
 # ---- rails -------------------------------------------------------------------
 wire([(b_out[0], Y5), (1790, Y5)], C5, 3.5)
 wire([(l_out[0], Y33), (s_lv[0], Y33)], C33, 3.5)
-wire([(p12[0], Y12), (f_vin[0], Y12)], C12, 3.5)
+text((l_out[0] + s_lv[0]) / 2, Y33 - 8, "+3.3 V", 14, "middle", "bold", C33)
+wire([(p12[0], Y12), (FX, Y12)], C12, 3.5)
 
 # drops to rails
-for p, y, c in [(b_out, Y5, C5), (l_in, Y5, C5), (s_hv, Y5, C5), (d1_v, Y5, C5),
-                (l_out, Y33, C33), (e_vcc, Y33, C33), (s_lv, Y33, C33),
-                (p12, Y12, C12), (b_in, Y12, C12), (f_vin, Y12, C12)]:
+for p, y, c in [(b_out, Y5, C5), (e_vcc, Y5, C5), (l_in, Y5, C5), (s_hv, Y5, C5), (d1_v, Y5, C5),
+                (l_out, Y33, C33), (s_lv, Y33, C33),
+                (p12, Y12, C12), (b_in, Y12, C12)]:
     wire([p, (p[0], y)], c)
-    if p not in (b_out, l_out, s_lv, p12, f_vin):  # T junctions only (rail ends are corners)
+    if p not in (b_out, l_out, s_lv, p12):  # T junctions only (rail ends are corners)
         dot(p[0], y, c)
-dot(670, Y33, C33)
+dot(450, Y5, C5)
 
 # ---- signals -----------------------------------------------------------------
-wire([e_14, s_lv1], CDATA)
-wire([e_12, s_lv2], CDATA)
-wire([s_hv1, d1_d], CDATA)
-# GPIO5 -> MOSFET SIG, under the level shifter
-wire([e_5, (1010, 390), (1010, 515), f_sig], CPWM)
+wire([e_5, s_lv1], CDATA)   # GPIO5 -> rack sensor
+wire([e_14, s_lv2], CDATA)  # GPIO14 -> pump sensor
+# HV1 -> rack DHT22, up beside the shifter
+wire([s_hv1, (1365, 370), (1365, 260), d1_d], CDATA)
+# GPIO16 -> MOSFET PWM, under the AMS1117 and the level shifter
+wire([e_16, f_sig], CPWM)
 # HV2 -> X1 DATA, between the rack sensor and the MOSFET
-wire([s_hv2, (1350, 310), (1350, 390), (1780, 390), (1780, 340), x1.pins["3"]], CDATA)
+wire([s_hv2, (1345, 420), (1345, 390), (1780, 390), (1780, 340), x1.pins["3"]], CDATA)
 # +5 V -> X1
 wire([(1790, Y5), (1790, 230), x1.pins["4"]], C5)
 # MOSFET -> X1
-wire([f_op, x1.pins["1"]], CPWM)
-wire([f_om, x1.pins["2"]], CPWM)
+# + terminal: 12 V rail comes up into it and continues to X1 pin 1 (PWM+)
+wire([f_load, x1.pins["2"]], CPWM)
+wire([f_plus, (FX, 540)], C12)
+wire([(FX, 540), x1.pins["1"]], CPWM)
+wire([(FX, 540), (FX, Y12)], C12)
+dot(FX, 540, C12)
 # X1 GND pins 5-8 bussed, to ground (spare pair grounded at THIS end only)
 wire([x1.pins["5"], (1772, 600), (1772, 720), x1.pins["8"]], CGND)
 for n, y in [("6", 640), ("7", 680)]:
     wire([x1.pins[n], (1772, y)], CGND)
     dot(1772, y, CGND)
 dot(1772, 600, CGND)
-wire([(1772, 720), (1750, 720)], CGND)
-gnd(1750, 720)
+gnd(1772, 720)
 
 # ---- pump side -----------------------------------------------------------------
 dp = Box(2230 + DX, 270, 170, 130, "DHT22 #2", "at the pump\n(module, pull-up on board)", "#E6F6F4", "#2A9D8F",
@@ -250,8 +260,8 @@ d2_g = dp.pin("GND", "right", 375, "GND", CGND)
 
 pump = Box(2290 + DX, 440, 260, 140, "Grundfos ALPHA1", "PWM signal cable - check\nwire colours on its label",
            "#FDF2E1", "#E09B3D", title_top=True)
-pu_in = pump.pin("IN", "left", 490, "PWM in", CPWM)
-pu_ref = pump.pin("REF", "left", 540, "signal GND / ref", CPWM)
+pu_ref = pump.pin("REF", "left", 490, "signal GND / ref", CPWM)
+pu_in = pump.pin("IN", "left", 540, "PWM in", CPWM)
 
 wire([x2.pins["4"], (2260 + DX, 230), d2_v], C5)
 wire([x2.pins["3"], d2_d], CDATA)
@@ -281,8 +291,8 @@ for i, (c, name) in enumerate([(C12, "+12 V"), (C5, "+5 V"), (C33, "+3.3 V"), (C
 gnd(lx + 760, 14)
 text(lx + 782, 30, "= common GND (all connected)", 12, "start")
 text(30, 850,
-     "FR120N terminals: PWM/GND header, screw terminals VIN+ / VIN- / OUT- (OUT+ = VIN+). "
-     "Match the silkscreen on the module.",
+     "FR120N has 5 terminals: PWM / GND (control) and GND / LOAD / + (power). "
+     "12 V goes to + and GND, the load between + and LOAD. Match the silkscreen on the module.",
      12, "start", color="#495057")
 text(30, 872, "Dots = junctions. Wires that touch without a dot are not connected (there are none here).",
      12, "start", color="#495057")

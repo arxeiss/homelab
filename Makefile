@@ -15,14 +15,12 @@ NET_DIAGRAM := network/diagrams/network
 D2_SRC      := $(patsubst ./%,%,$(shell find . -name '*.d2' -not -path './assets/*' -not -path './build/*' \
                  -not -path './.*' -not -path '*/.esphome/*'))
 D2_STYLE    := assets/d2/style.d2 $(wildcard assets/d2/icons/*.svg)
-WIRING_SRC  := $(wildcard esphome/devices/*/wiring.yaml)
-# Hand-placed schematics (stdlib Python script -> SVG), for anything WireViz draws too wide
+# Hand-placed ESPHome schematics (stdlib Python script -> SVG)
 SCHEM_SRC   := $(wildcard esphome/devices/*/schematic.py)
 
 GENERATED := $(INVENTORY_MD) \
             $(NET_DIAGRAM).svg \
             $(D2_SRC:.d2=.svg) \
-            $(WIRING_SRC:.yaml=.svg) \
             $(SCHEM_SRC:.py=.svg)
 
 # ---- D2 diagrams (runs in Docker, pinned so output is reproducible) ---------
@@ -53,18 +51,15 @@ $(STAMP): requirements.txt
 	$(BIN)/pip install -q -r requirements.txt
 	@touch $@
 
-.PHONY: setup hooks check-graphviz
-setup: $(STAMP) check-graphviz ## Create Python venv with wireviz, pre-commit
+.PHONY: setup hooks
+setup: $(STAMP) ## Create Python venv with pyyaml, pre-commit
 
 hooks: $(STAMP) ## Install git pre-commit hooks (gitleaks etc.)
 	$(BIN)/pre-commit install
 
-check-graphviz:
-	@command -v dot >/dev/null || { echo "Graphviz 'dot' not found - install it (e.g. sudo apt install graphviz)"; exit 1; }
-
 # ---- Generated files (committed) ---------------------------------------------
 .PHONY: generate
-generate: $(GENERATED) ## Regenerate network/inventory.md and all diagrams (network, *.d2, ESPHome wiring)
+generate: $(GENERATED) ## Regenerate network/inventory.md and all diagrams (network, *.d2, ESPHome schematics)
 
 $(INVENTORY_MD): $(INVENTORY) scripts/inventory.py | $(STAMP)
 	$(PY) scripts/inventory.py markdown $< -o $@
@@ -83,12 +78,8 @@ icon: ## Add Tabler icon(s) for D2 diagrams (NAME="thermometer droplet", see tab
 	@test -n "$(NAME)" || { echo 'Usage: make icon NAME="thermometer droplet"'; exit 1; }
 	python3 scripts/fetch_icon.py $(NAME)
 
-# WireViz renders through Graphviz, so wiring diagrams still need `dot` locally.
 esphome/devices/%/schematic.svg: esphome/devices/%/schematic.py
 	python3 $< $@
-
-esphome/devices/%/wiring.svg: esphome/devices/%/wiring.yaml | $(STAMP) check-graphviz
-	$(BIN)/wireviz -f s -o $(@D) -O wiring $<
 
 # ---- Lint ---------------------------------------------------------------------
 .PHONY: lint

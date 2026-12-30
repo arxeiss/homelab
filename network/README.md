@@ -22,12 +22,12 @@ Vendor-neutral description, which is what you rebuild from on any hardware.
 - **Switch:** UniFi USW-24-PoE, all ports on the default "All" profile (native VLAN 1,
   all VLANs tagged). APs carry the IoT SSID tagged on VLAN 20.
 - **Proxmox:** single NIC, non-VLAN-aware bridge, so all guests sit in VLAN 1.
-- **DHCP:** router serves both VLANs (lease 10 min on default, default 30 min on IoT).
+- **DHCP:** router serves both VLANs (lease 10 min on default, 30 min on IoT, the RouterOS default).
   Pool `.100-.254`. All infrastructure has a fixed IP **outside the pool**, as a DHCP reservation
   (static lease) on the router: `.10-.19` Proxmox host and guests, `.20+` switch, APs, alarm.
   NVR and cameras (`.4-.8`) are set on the devices. Full list: `reserved` rows in the inventory.
-  The alarm does not ask for a new lease soon after losing one: when its IP moved it stayed
-  offline (~18 min) until its switch port (23) was turned off and on. Do that if it happens again.
+  The alarm is slow to ask for a new lease. If it goes offline after an IP change, turn its switch
+  port (23) off and on.
 - **DNS:** router is resolver for both VLANs, upstream `1.1.1.1`, `8.8.8.8`. Static record `router.lan`.
 - **mDNS:** router repeats mDNS between `bridge` and `vlan20_iot` so Home Assistant (VLAN 1)
   can discover IoT/ESPHome devices.

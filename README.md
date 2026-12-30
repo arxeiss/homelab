@@ -7,7 +7,8 @@ Everything is plain Markdown, read it right here on GitHub.
 
 > [!IMPORTANT]
 > This repo is public. It contains **no secrets**: passwords live in a password manager,
-> device secrets in git-ignored `secrets.yaml` files. Binary backups (Proxmox, UniFi `.unf`,
+> device secrets in git-ignored `secrets.yaml` files and are referenced by name
+> (`!secret wifi_password`). Binary backups (Proxmox, UniFi `.unf`,
 > MikroTik `.backup`, HA backups) live on backup storage, never here.
 > See [servers/backups.md](servers/backups.md).
 
@@ -38,20 +39,25 @@ Everything is plain Markdown, read it right here on GitHub.
 | Not sure what changed | `make status`, compare with [network/inventory.md](network/inventory.md) |
 | Router config | `make mikrotik-export`, review `git diff` |
 | How/why something is set up | edit the `README.md` in that folder |
-| New ESPHome device | copy `esphome/devices/_template/`, `make generate` |
+| New ESPHome device | [esphome/README.md](esphome/README.md#new-device) |
 
 Then commit. The pre-commit hook blocks secrets; CI checks that `inventory.md` matches `inventory.yaml`.
 
 ## Conventions
 
 - **Facts live in one place.** [`inventory.yaml`](inventory.yaml) holds devices, IPs, VLANs,
-  links and WiFi. `make generate` turns it into [`network/inventory.md`](network/inventory.md)
-  and the network diagram (both committed, CI checks the Markdown is up to date).
-  Other pages explain *why* and *how* and link to the inventory instead of repeating it.
+  links and WiFi. Other pages explain *why* and *how* and link to
+  [`network/inventory.md`](network/inventory.md) instead of repeating it.
+- **Generated files are committed, never edited by hand.** Edit the source, regenerate, commit both:
+
+  | Generated file | Source | Command |
+  |---|---|---|
+  | `network/inventory.md`, `network/diagrams/network.svg` | `inventory.yaml` | `make generate` |
+  | `*.svg` next to a `*.d2` | the [D2](https://d2lang.com) file, see [assets/d2/README.md](assets/d2/README.md) | `make generate` |
+  | `esphome/devices/*/schematic.svg` | `schematic.py` next to it | `make generate` |
+  | `network/mikrotik/export.rsc` | the live router | `make mikrotik-export` |
+
 - Each folder's `README.md` documents that part of the setup.
-- Diagrams are [D2](https://d2lang.com) files rendered to committed SVGs, see
-  [assets/d2/README.md](assets/d2/README.md).
-- No secrets in this repo. Secrets are referenced by name (e.g. `!secret wifi_password`).
 
 ## Layout
 
@@ -72,7 +78,7 @@ servers/
 home-assistant/           README + config/ (HA YAML: packages, automations, ...)
 esphome/
   common/                 shared YAML (wifi, api, ota, ...)
-  devices/<name>/         <name>.yaml + wiring.yaml + README.md + photos/
+  devices/<name>/         <name>.yaml + README.md (+ schematic.py, photos/)
 scripts/                  generators + read-only status script used by the Makefile
 assets/d2/                shared diagram style + icons (see its README)
 ```
@@ -80,10 +86,9 @@ assets/d2/                shared diagram style + icons (see its README)
 ## Quick start
 
 ```bash
-sudo apt install graphviz   # only for ESPHome wiring (WireViz); D2 diagrams run in Docker
-make setup                  # Python venv: wireviz, pre-commit
+make setup                  # Python venv: pyyaml, pre-commit
 make hooks                  # pre-commit hooks incl. gitleaks secret scanning
-make generate               # regenerate inventory.md + network/wiring diagrams
+make generate               # regenerate inventory.md + diagrams (D2 runs in Docker)
 make check-access           # test read-only access (needs credentials, see ACCESS.md)
 make status                 # live router/UniFi/Proxmox state, compare with inventory.yaml
 make                        # list all targets

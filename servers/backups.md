@@ -14,7 +14,7 @@ secrets, so they live on backup storage, never in git.
 | Secrets | password manager | - | - | password manager sync |
 
 Each guest is backed up to the **other** SSD (LXCs live on SSD 2 and back up to SSD 1, HA lives
-on SSD 1 and backs up to SSD 2), so one dead SSD loses nothing. Good.
+on SSD 1 and backs up to SSD 2), so one dead SSD loses nothing.
 
 > [!WARNING]
 > **Both SSDs are in the same machine.** This protects against one SSD failing. It does not
