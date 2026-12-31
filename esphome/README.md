@@ -15,7 +15,7 @@ Each device lives in `esphome/devices/<name>/`:
 | `<name>.yaml` | ESPHome config (firmware source) |
 | `README.md` | purpose, location, board, power, pinout, BOM, notes |
 | `schematic.py` | optional hand-placed schematic (rails, ground symbols, boxes with pins), stdlib Python -> `schematic.svg` via `make generate`. Example: [heating-pump](devices/heating-pump/) |
-| `photos/` | photos of the actual build (strip EXIF GPS!) |
+| `photos/` | photos of the actual build (strip EXIF GPS!). The newest one is the first image in the device README |
 | `components/` | optional custom C++ components |
 
 Shared config is in `esphome/common/` and included with `packages:`.

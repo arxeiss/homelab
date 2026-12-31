@@ -3,6 +3,11 @@
 Sets the speed of the Grundfos ALPHA1 heating pump through its PWM input. Two DHT22 sensors
 measure temperature and humidity: one in the rack, one at the pump.
 
+![Breadboard with the ESP8266 board, buck, AMS1117 and test LEDs](photos/01-pin-and-pwm-test-on-breadboard.jpg)
+
+Latest photo: pin and PWM test on a breadboard. This is not the final wiring: the level shifter is
+not connected, and the MOSFET module and the DHT22s are missing.
+
 | | |
 |---|---|
 | Location | rack (board + DHT22 #1), pump about 5 m away over UTP (DHT22 #2 + PWM) |
